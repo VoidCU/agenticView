@@ -250,8 +250,10 @@ export function claudeModelOptions(req) {
 const CLAUDE_ROUTING_ENV = ["ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY", "CLAUDE_CODE_USE_ANTHROPIC_AWS"];
 /**
  * Env for the Agent SDK subprocess, or undefined to inherit ours unchanged. A custom Anthropic-compatible
- * endpoint gets ANTHROPIC_BASE_URL + ANTHROPIC_API_KEY (and no routing env that would override them); the
- * built-in provider gets its stored key only when the environment has none. Never mutates `base`.
+ * endpoint gets ANTHROPIC_BASE_URL plus its key (and no routing env that would override them): as
+ * ANTHROPIC_API_KEY (x-api-key header), or for "bearer" endpoints as ANTHROPIC_AUTH_TOKEN with
+ * ANTHROPIC_API_KEY set to "" (empty, not unset, so Claude Code cannot fall back to the user's own login).
+ * The built-in provider gets its stored key only when the environment has none. Never mutates `base`.
  */
 export function claudeChildEnv(base, opts) {
     if (opts.custom) {
@@ -259,7 +261,11 @@ export function claudeChildEnv(base, opts) {
         for (const k of CLAUDE_ROUTING_ENV)
             delete env[k];
         env.ANTHROPIC_BASE_URL = opts.custom.baseUrl;
-        if (opts.custom.apiKey)
+        if (opts.custom.apiKey && opts.custom.auth === "bearer") {
+            env.ANTHROPIC_AUTH_TOKEN = opts.custom.apiKey;
+            env.ANTHROPIC_API_KEY = "";
+        }
+        else if (opts.custom.apiKey)
             env.ANTHROPIC_API_KEY = opts.custom.apiKey;
         else
             delete env.ANTHROPIC_API_KEY;

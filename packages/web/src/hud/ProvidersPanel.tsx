@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import {
   CustomProviderUpsertSchema,
   PROVIDER_KEY_ENV,
+  customAuthOf,
 
   isCustomProvider,
   type CustomProviderInfo,
@@ -125,9 +126,13 @@ interface Draft {
   apiKey: string;
   models: string;
   defaultModel: string;
+  /** "" = automatic (bearer for OpenRouter, x-api-key otherwise). Anthropic-compatible only. */
+  auth: "" | "x-api-key" | "bearer";
 }
 
-const EMPTY_DRAFT: Draft = { id: "", label: "", engine: "openai", baseUrl: "", apiKey: "", models: "", defaultModel: "" };
+const EMPTY_DRAFT: Draft = { id: "", label: "", engine: "openai", baseUrl: "", apiKey: "", models: "", defaultModel: "", auth: "" };
+
+const AUTH_LABELS = { "x-api-key": "x-api-key header", bearer: "Bearer token" } as const;
 
 function draftOf(c: CustomProviderInfo): Draft {
   return {
@@ -138,6 +143,7 @@ function draftOf(c: CustomProviderInfo): Draft {
     apiKey: "",
     models: c.models.map((m) => (m.label ? `${m.id} | ${m.label}` : m.id)).join("\n"),
     defaultModel: c.defaultModel ?? "",
+    auth: c.auth ?? "",
   };
 }
 
@@ -182,6 +188,7 @@ function CustomProviderForm({ initial, existingIds, onDone }: { initial?: Custom
       baseUrl: d.baseUrl.trim(),
       models,
       defaultModel: d.defaultModel.trim() || null,
+      ...(d.engine === "anthropic" && d.auth ? { auth: d.auth } : {}),
       // Editing with an empty key field keeps the stored key.
       ...(d.apiKey.trim() ? { apiKey: d.apiKey.trim() } : editing ? {} : { apiKey: null }),
     };
@@ -225,11 +232,21 @@ function CustomProviderForm({ initial, existingIds, onDone }: { initial?: Custom
           <input
             value={d.baseUrl}
             onChange={(e) => set("baseUrl", e.target.value)}
-            placeholder={d.engine === "openai" ? "http://localhost:11434/v1" : "https://api.example.com/anthropic"}
+            placeholder={d.engine === "openai" ? "http://localhost:11434/v1" : "https://openrouter.ai/api"}
             required
             inputMode="url"
           />
         </label>
+        {d.engine === "anthropic" && (
+          <label className="field field-full">
+            <span>Key sent as</span>
+            <select value={d.auth} onChange={(e) => set("auth", e.target.value as Draft["auth"])}>
+              <option value="">Automatic ({AUTH_LABELS[customAuthOf({ baseUrl: d.baseUrl })]} for this URL)</option>
+              <option value="x-api-key">x-api-key header (Anthropic style, ANTHROPIC_API_KEY)</option>
+              <option value="bearer">Bearer token (OpenRouter and many gateways, ANTHROPIC_AUTH_TOKEN)</option>
+            </select>
+          </label>
+        )}
         <label className="field field-full">
           <span>API key {editing && <span className={`key-state ${initial!.hasKey ? "key-set" : "key-unset"}`}>{initial!.hasKey ? "set" : "not set"}</span>}</span>
           <input
@@ -265,7 +282,7 @@ function CustomProviderForm({ initial, existingIds, onDone }: { initial?: Custom
         Agents pick it as <code>custom:{id || "<id>"}</code>.{" "}
         {d.engine === "openai"
           ? "Needs the Codex CLI installed and an endpoint that serves /responses (Codex no longer speaks chat/completions)."
-          : "Sent as ANTHROPIC_BASE_URL and ANTHROPIC_API_KEY to the Agent SDK process only."}
+          : "Sent to the Agent SDK process only, as ANTHROPIC_BASE_URL plus the key. A trailing /v1 is dropped (the SDK adds /v1/messages). For OpenRouter use https://openrouter.ai/api."}
       </p>
       {error && (
         <p className="form-error" role="alert">
@@ -410,6 +427,7 @@ export function ProvidersPanel({ order, setOrder, failover, setFailover }: Provi
                       <dt>Key</dt>
                       <dd>
                         <span className={`key-state ${c.hasKey ? "key-set" : "key-unset"}`}>{c.hasKey ? "set" : "not set"}</span>
+                        {c.engine === "anthropic" && <> · sent as {AUTH_LABELS[customAuthOf(c)]}{c.auth ? "" : " (automatic)"}</>}
                       </dd>
                       <dt>Models</dt>
                       <dd>{c.models.length ? c.models.map((m) => (m.id === c.defaultModel ? `${m.label ?? m.id} (default)` : m.label ?? m.id)).join(", ") : c.defaultModel ?? "none listed"}</dd>

@@ -13,6 +13,8 @@ export interface ClaudeCustomEndpoint {
     /** Anthropic-compatible base URL, passed as ANTHROPIC_BASE_URL. */
     baseUrl: string;
     apiKey?: string;
+    /** "bearer" sends the key as ANTHROPIC_AUTH_TOKEN (OpenRouter, gateways); default "x-api-key" as ANTHROPIC_API_KEY. */
+    auth?: "x-api-key" | "bearer";
     defaultModel?: string | null;
 }
 export interface ClaudeRuntimeOptions {
@@ -58,11 +60,13 @@ export declare function claudeModelOptions(req: Pick<RunRequest, "model" | "effo
 };
 /**
  * Env for the Agent SDK subprocess, or undefined to inherit ours unchanged. A custom Anthropic-compatible
- * endpoint gets ANTHROPIC_BASE_URL + ANTHROPIC_API_KEY (and no routing env that would override them); the
- * built-in provider gets its stored key only when the environment has none. Never mutates `base`.
+ * endpoint gets ANTHROPIC_BASE_URL plus its key (and no routing env that would override them): as
+ * ANTHROPIC_API_KEY (x-api-key header), or for "bearer" endpoints as ANTHROPIC_AUTH_TOKEN with
+ * ANTHROPIC_API_KEY set to "" (empty, not unset, so Claude Code cannot fall back to the user's own login).
+ * The built-in provider gets its stored key only when the environment has none. Never mutates `base`.
  */
 export declare function claudeChildEnv(base: NodeJS.ProcessEnv, opts: {
     apiKey?: string;
-    custom?: Pick<ClaudeCustomEndpoint, "baseUrl" | "apiKey">;
+    custom?: Pick<ClaudeCustomEndpoint, "baseUrl" | "apiKey" | "auth">;
 }): Record<string, string | undefined> | undefined;
 export {};

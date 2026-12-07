@@ -4,6 +4,14 @@ Release notes for tagged versions are generated on GitHub. This file collects wh
 
 ## Unreleased
 
+## 0.4.1
+
+### Fixed
+- **OpenRouter as an Anthropic-compatible custom provider.** The key was always sent as `ANTHROPIC_API_KEY` (the `x-api-key` header), which OpenRouter rejects. Custom Anthropic-compatible providers now have a **Key sent as** setting: `x-api-key` header or bearer token (`ANTHROPIC_AUTH_TOKEN`, with `ANTHROPIC_API_KEY` set to empty). *Automatic*, the default, uses bearer for OpenRouter and `x-api-key` otherwise, so existing providers keep working unchanged.
+- A trailing `/v1` on an Anthropic-compatible base URL is dropped, because the Agent SDK adds `/v1/messages` itself (`https://openrouter.ai/api/v1` used to give a 404).
+
+## 0.4.0
+
 ### Added
 - **New rooms.** My Office (your own room: an executive desk facing a big social-hub wall screen), a Production Room (the Producer's edit desks, a green screen and a big screen that shows a *PRODUCTION* slate when idle and *ON AIR* with the running task's title) and a Research Room (a reading table, tall bookshelves, a pinboard and a globe). Production and research rooms have their own task boards.
 - **Office layout as data.** The floor plan lives in `.agenticview/layout.json`; changes are validated, saved and broadcast, and the scene, walls and walk-mode colliders rebuild live. Walls that carry a big screen have no doorway.

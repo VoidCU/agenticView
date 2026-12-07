@@ -142,6 +142,46 @@ describe("anthropic engine: agent SDK with base URL", () => {
     const keyless = await new ClaudeRuntime({ sdk, custom: { ...custom, apiKey: undefined } }).check();
     expect(keyless.ok).toBe(false);
   });
+
+  it("bearer auth sends the key as ANTHROPIC_AUTH_TOKEN with an empty ANTHROPIC_API_KEY (OpenRouter style)", () => {
+    const base = { PATH: "/bin", ANTHROPIC_API_KEY: "real", ANTHROPIC_AUTH_TOKEN: "other" };
+    const env = claudeChildEnv(base, { custom: { baseUrl: "https://openrouter.ai/api", apiKey: "sk-or-1", auth: "bearer" } })!;
+    expect(env.ANTHROPIC_BASE_URL).toBe("https://openrouter.ai/api");
+    expect(env.ANTHROPIC_AUTH_TOKEN).toBe("sk-or-1");
+    // Empty, not unset: an unset key lets Claude Code fall back to the user's own Anthropic login.
+    expect(env.ANTHROPIC_API_KEY).toBe("");
+    expect(base.ANTHROPIC_AUTH_TOKEN).toBe("other");
+  });
+
+  it("x-api-key auth (the default) never leaks an inherited ANTHROPIC_AUTH_TOKEN", () => {
+    const env = claudeChildEnv({ ANTHROPIC_AUTH_TOKEN: "tok" }, { custom: { baseUrl: "https://proxy.example", apiKey: "k", auth: "x-api-key" } })!;
+    expect(env.ANTHROPIC_API_KEY).toBe("k");
+    expect(env.ANTHROPIC_AUTH_TOKEN).toBeUndefined();
+  });
+
+  it("customRuntime: an OpenRouter entry with a /v1 base URL runs with bearer auth and the base URL the SDK expects", async () => {
+    const seen: Record<string, unknown>[] = [];
+    const sdk = {
+      query: (({ options }: { options: Record<string, unknown> }) => {
+        seen.push(options);
+        return (async function* () {
+          yield { type: "result", subtype: "success", result: "ok", session_id: "s", usage: { input_tokens: 1, output_tokens: 2 } };
+        })();
+      }) as never,
+      tool: (() => ({})) as never,
+      createSdkMcpServer: (() => ({})) as never,
+    } as ClaudeSdk;
+    const { customRuntime } = await import("../../src/runtimes/index.js");
+    const rt = customRuntime(
+      { id: "openrouter", label: "OpenRouter", engine: "anthropic", baseUrl: "https://openrouter.ai/api/v1/", apiKey: "sk-or-2", models: [], defaultModel: "anthropic/claude-sonnet-4.5" },
+      { bridgeUrl: () => "", which, bridgeEntry: "x", claudeSdk: sdk },
+    );
+    await rt.run(req(), () => {}, new AbortController().signal);
+    const env = seen[0]!.env as Record<string, string>;
+    expect(env.ANTHROPIC_BASE_URL).toBe("https://openrouter.ai/api");
+    expect(env.ANTHROPIC_AUTH_TOKEN).toBe("sk-or-2");
+    expect(env.ANTHROPIC_API_KEY).toBe("");
+  });
 });
 
 describe("registration", () => {

@@ -104,6 +104,7 @@ export declare const GlobalConfigSchema: z.ZodObject<{
             }[];
             defaultModel: string | null;
             apiKey?: string | undefined;
+            auth?: "x-api-key" | "bearer" | undefined;
         }[], unknown[]>>;
     }, z.core.$strip>>;
     providerOrder: z.ZodDefault<z.ZodArray<z.ZodString>>;

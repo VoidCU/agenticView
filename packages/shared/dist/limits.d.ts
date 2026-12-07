@@ -69,9 +69,9 @@ export declare const ProviderLimitsEntrySchema: z.ZodObject<{
     limit: z.ZodObject<{
         limited: z.ZodBoolean;
         errorType: z.ZodOptional<z.ZodEnum<{
+            auth: "auth";
             quota: "quota";
             "rate-limit": "rate-limit";
-            auth: "auth";
             crash: "crash";
         }>>;
         reason: z.ZodOptional<z.ZodString>;
@@ -116,9 +116,9 @@ export declare const LimitsReportSchema: z.ZodObject<{
         limit: z.ZodObject<{
             limited: z.ZodBoolean;
             errorType: z.ZodOptional<z.ZodEnum<{
+                auth: "auth";
                 quota: "quota";
                 "rate-limit": "rate-limit";
-                auth: "auth";
                 crash: "crash";
             }>>;
             reason: z.ZodOptional<z.ZodString>;

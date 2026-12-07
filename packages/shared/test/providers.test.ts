@@ -1,4 +1,31 @@
 import { describe, it, expect, afterEach } from "vitest";
+import { anthropicBaseUrl, customAuthOf, CustomProviderConfigSchema as AuthConfigSchema } from "../src/providers.js";
+
+describe("anthropic custom providers: key style and base URL", () => {
+  const entry = (over: Record<string, unknown> = {}) =>
+    AuthConfigSchema.parse({ id: "gw", label: "Gateway", engine: "anthropic", baseUrl: "https://gw.example/anthropic", ...over });
+
+  it("defaults to x-api-key, but to bearer for OpenRouter", () => {
+    expect(customAuthOf(entry())).toBe("x-api-key");
+    expect(customAuthOf(entry({ baseUrl: "https://openrouter.ai/api" }))).toBe("bearer");
+    expect(customAuthOf(entry({ baseUrl: "https://OpenRouter.ai/api/v1" }))).toBe("bearer");
+    expect(customAuthOf(entry({ baseUrl: "https://notopenrouter.ai.example/api" }))).toBe("x-api-key");
+  });
+
+  it("an explicit choice wins over the OpenRouter default", () => {
+    expect(customAuthOf(entry({ auth: "bearer" }))).toBe("bearer");
+    expect(customAuthOf(entry({ baseUrl: "https://openrouter.ai/api", auth: "x-api-key" }))).toBe("x-api-key");
+    expect(() => entry({ auth: "basic" })).toThrow();
+  });
+
+  it("drops a trailing /v1 (the SDK adds /v1/messages itself) and trailing slashes", () => {
+    expect(anthropicBaseUrl("https://openrouter.ai/api/v1")).toBe("https://openrouter.ai/api");
+    expect(anthropicBaseUrl("https://openrouter.ai/api/v1/")).toBe("https://openrouter.ai/api");
+    expect(anthropicBaseUrl("https://gw.example/anthropic/")).toBe("https://gw.example/anthropic");
+    expect(anthropicBaseUrl("https://gw.example/v1beta")).toBe("https://gw.example/v1beta");
+  });
+});
+
 import {
   AgentSchema,
   ClientMessageSchema,

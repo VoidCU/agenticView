@@ -133,6 +133,39 @@ describe("Settings > Providers", () => {
     });
   });
 
+  it("anthropic providers: automatic key style shows Bearer for OpenRouter, and an explicit choice is saved", async () => {
+    const send = vi.fn();
+    withConfig({ providers: SIX, providerConfig: { ...cfg, customProviders: [] } });
+    useStore.setState({ send });
+    render(<SettingsModal onClose={vi.fn()} initialTab="providers" />);
+    await userEvent.click(screen.getByRole("button", { name: "+ Add custom provider" }));
+    const form = screen.getByRole("form", { name: "Add custom provider" });
+    expect(within(form).queryByLabelText("Key sent as")).toBeNull();
+    await userEvent.type(within(form).getByLabelText("Name"), "OpenRouter");
+    await userEvent.selectOptions(within(form).getByLabelText("API type"), "anthropic");
+    await userEvent.type(within(form).getByLabelText("Base URL"), "https://openrouter.ai/api");
+    const auth = within(form).getByLabelText("Key sent as") as HTMLSelectElement;
+    expect(auth.value).toBe("");
+    expect(auth.options[0]!.textContent).toContain("Bearer token");
+    await userEvent.type(within(form).getByLabelText(/API key/), "sk-or-1");
+    await userEvent.click(within(form).getByRole("button", { name: "Add provider" }));
+    let sent = send.mock.calls.map((c) => c[0]).find((m) => m.type === "customProvider.upsert");
+    expect(sent.provider.auth).toBeUndefined();
+    expect(sent.provider.apiKey).toBe("sk-or-1");
+
+    send.mockClear();
+    await userEvent.click(screen.getByRole("button", { name: "+ Add custom provider" }));
+    const form2 = screen.getByRole("form", { name: "Add custom provider" });
+    await userEvent.type(within(form2).getByLabelText("Name"), "Gateway");
+    await userEvent.selectOptions(within(form2).getByLabelText("API type"), "anthropic");
+    await userEvent.type(within(form2).getByLabelText("Base URL"), "https://gw.example/anthropic");
+    await userEvent.selectOptions(within(form2).getByLabelText("Key sent as"), "bearer");
+    await userEvent.type(within(form2).getByLabelText(/API key/), "k");
+    await userEvent.click(within(form2).getByRole("button", { name: "Add provider" }));
+    sent = send.mock.calls.map((c) => c[0]).find((m) => m.type === "customProvider.upsert");
+    expect(sent.provider.auth).toBe("bearer");
+  });
+
   it("parses model lines and slugs", () => {
     expect(parseModelLines("a\n\n b | Bee \na\nc|x|y")).toEqual([{ id: "a" }, { id: "b", label: "Bee" }, { id: "c", label: "x|y" }]);
     expect(slugOf("  My LLM!! v2 ")).toBe("my-llm-v2");

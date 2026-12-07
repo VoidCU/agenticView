@@ -18,6 +18,8 @@ export interface ClaudeCustomEndpoint {
   /** Anthropic-compatible base URL, passed as ANTHROPIC_BASE_URL. */
   baseUrl: string;
   apiKey?: string;
+  /** "bearer" sends the key as ANTHROPIC_AUTH_TOKEN (OpenRouter, gateways); default "x-api-key" as ANTHROPIC_API_KEY. */
+  auth?: "x-api-key" | "bearer";
   defaultModel?: string | null;
 }
 
@@ -279,18 +281,23 @@ const CLAUDE_ROUTING_ENV = ["ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "CLAUD
 
 /**
  * Env for the Agent SDK subprocess, or undefined to inherit ours unchanged. A custom Anthropic-compatible
- * endpoint gets ANTHROPIC_BASE_URL + ANTHROPIC_API_KEY (and no routing env that would override them); the
- * built-in provider gets its stored key only when the environment has none. Never mutates `base`.
+ * endpoint gets ANTHROPIC_BASE_URL plus its key (and no routing env that would override them): as
+ * ANTHROPIC_API_KEY (x-api-key header), or for "bearer" endpoints as ANTHROPIC_AUTH_TOKEN with
+ * ANTHROPIC_API_KEY set to "" (empty, not unset, so Claude Code cannot fall back to the user's own login).
+ * The built-in provider gets its stored key only when the environment has none. Never mutates `base`.
  */
 export function claudeChildEnv(
   base: NodeJS.ProcessEnv,
-  opts: { apiKey?: string; custom?: Pick<ClaudeCustomEndpoint, "baseUrl" | "apiKey"> },
+  opts: { apiKey?: string; custom?: Pick<ClaudeCustomEndpoint, "baseUrl" | "apiKey" | "auth"> },
 ): Record<string, string | undefined> | undefined {
   if (opts.custom) {
     const env: Record<string, string | undefined> = { ...base };
     for (const k of CLAUDE_ROUTING_ENV) delete env[k];
     env.ANTHROPIC_BASE_URL = opts.custom.baseUrl;
-    if (opts.custom.apiKey) env.ANTHROPIC_API_KEY = opts.custom.apiKey;
+    if (opts.custom.apiKey && opts.custom.auth === "bearer") {
+      env.ANTHROPIC_AUTH_TOKEN = opts.custom.apiKey;
+      env.ANTHROPIC_API_KEY = "";
+    } else if (opts.custom.apiKey) env.ANTHROPIC_API_KEY = opts.custom.apiKey;
     else delete env.ANTHROPIC_API_KEY;
     return env;
   }

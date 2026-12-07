@@ -196,9 +196,9 @@ export declare const AgentSchema: z.ZodObject<{
     limit: z.ZodOptional<z.ZodObject<{
         limited: z.ZodBoolean;
         errorType: z.ZodOptional<z.ZodEnum<{
+            auth: "auth";
             quota: "quota";
             "rate-limit": "rate-limit";
-            auth: "auth";
             crash: "crash";
         }>>;
         reason: z.ZodOptional<z.ZodString>;

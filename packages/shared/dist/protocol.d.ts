@@ -23,9 +23,9 @@ export declare const ProviderStatusSchema: z.ZodObject<{
     limit: z.ZodOptional<z.ZodObject<{
         limited: z.ZodBoolean;
         errorType: z.ZodOptional<z.ZodEnum<{
+            auth: "auth";
             quota: "quota";
             "rate-limit": "rate-limit";
-            auth: "auth";
             crash: "crash";
         }>>;
         reason: z.ZodOptional<z.ZodString>;
@@ -516,6 +516,10 @@ export declare const ClientMessageSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             label: z.ZodOptional<z.ZodString>;
         }, z.core.$strip>>>;
         defaultModel: z.ZodDefault<z.ZodNullable<z.ZodString>>;
+        auth: z.ZodOptional<z.ZodEnum<{
+            "x-api-key": "x-api-key";
+            bearer: "bearer";
+        }>>;
     }, z.core.$strip>;
 }, z.core.$strip>, z.ZodObject<{
     type: z.ZodLiteral<"customProvider.remove">;

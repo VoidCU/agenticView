@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { customRef, isCustomProvider, setCustomProviders } from "@agenticview/shared";
+import { anthropicBaseUrl, customAuthOf, customRef, isCustomProvider, setCustomProviders } from "@agenticview/shared";
 import { ClaudeRuntime } from "./claude.js";
 import { CodexRuntime } from "./codex.js";
 import { AntigravityRuntime } from "./antigravity.js";
@@ -32,7 +32,7 @@ export function customRuntime(c, opts) {
     const provider = customRef(c.id);
     const endpoint = { provider, name: c.label, baseUrl: c.baseUrl, apiKey: c.apiKey, defaultModel: c.defaultModel };
     return c.engine === "anthropic"
-        ? new ClaudeRuntime({ custom: endpoint })
+        ? new ClaudeRuntime({ sdk: opts.claudeSdk, custom: { ...endpoint, baseUrl: anthropicBaseUrl(c.baseUrl), auth: customAuthOf(c) } })
         : new CodexRuntime({ bridgeEntry: opts.bridgeEntry, bridgeUrl: opts.bridgeUrl, which: opts.which, custom: endpoint });
 }
 // Demo mode (AGENTICVIEW_FAKE): custom providers get scripted runtimes instead of real engines.

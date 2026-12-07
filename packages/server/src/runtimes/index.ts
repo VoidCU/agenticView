@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
-import { customRef, isCustomProvider, setCustomProviders, type CustomProviderConfig, type GlobalConfig, type Provider, type ProviderStatus } from "@agenticview/shared";
+import { anthropicBaseUrl, customAuthOf, customRef, isCustomProvider, setCustomProviders, type CustomProviderConfig, type GlobalConfig, type Provider, type ProviderStatus } from "@agenticview/shared";
 import type { Runtime } from "./types.js";
-import { ClaudeRuntime } from "./claude.js";
+import { ClaudeRuntime, type ClaudeSdk } from "./claude.js";
 import { CodexRuntime } from "./codex.js";
 import { AntigravityRuntime } from "./antigravity.js";
 import { CopilotRuntime } from "./copilot.js";
@@ -39,11 +39,14 @@ export function bridgeEntryPath(): string {
 }
 
 /** Runtime for one custom provider entry: Codex CLI for "openai" endpoints, the Agent SDK for "anthropic" ones. */
-export function customRuntime(c: CustomProviderConfig, opts: Pick<RuntimeFactoryOptions, "bridgeUrl"> & { which: Which; bridgeEntry: string }): Runtime {
+export function customRuntime(
+  c: CustomProviderConfig,
+  opts: Pick<RuntimeFactoryOptions, "bridgeUrl"> & { which: Which; bridgeEntry: string; /** Tests only. */ claudeSdk?: ClaudeSdk },
+): Runtime {
   const provider = customRef(c.id);
   const endpoint = { provider, name: c.label, baseUrl: c.baseUrl, apiKey: c.apiKey, defaultModel: c.defaultModel };
   return c.engine === "anthropic"
-    ? new ClaudeRuntime({ custom: endpoint })
+    ? new ClaudeRuntime({ sdk: opts.claudeSdk, custom: { ...endpoint, baseUrl: anthropicBaseUrl(c.baseUrl), auth: customAuthOf(c) } })
     : new CodexRuntime({ bridgeEntry: opts.bridgeEntry, bridgeUrl: opts.bridgeUrl, which: opts.which, custom: endpoint });
 }
 

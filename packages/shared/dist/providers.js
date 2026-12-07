@@ -3,9 +3,15 @@ import { CUSTOM_PROVIDER_PREFIX, PROVIDER_LABELS, PROVIDER_ORDER, isBuiltinProvi
 /**
  * Execution engine of a custom provider. No new agent loop: "openai" endpoints run through the Codex
  * CLI (a per-run model_providers overlay, Responses API), "anthropic" endpoints through the Claude
- * Agent SDK (ANTHROPIC_BASE_URL + ANTHROPIC_API_KEY in the child env).
+ * Agent SDK (ANTHROPIC_BASE_URL plus the key as ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN, see CustomAuth).
  */
 export const CustomEngineSchema = z.enum(["openai", "anthropic"]);
+/**
+ * How an "anthropic" endpoint receives its key: the x-api-key header (ANTHROPIC_API_KEY, Anthropic's own
+ * style) or an Authorization bearer token (ANTHROPIC_AUTH_TOKEN, what OpenRouter and many gateways expect).
+ * Unset = automatic: bearer for OpenRouter, x-api-key otherwise. Ignored by "openai" endpoints.
+ */
+export const CustomAuthSchema = z.enum(["x-api-key", "bearer"]);
 export const CustomModelSchema = z.object({
     id: z.string().trim().min(1).max(200),
     label: z.string().trim().max(80).optional(),
@@ -20,7 +26,28 @@ const customFields = {
     baseUrl: z.string().trim().url().max(500),
     models: z.array(CustomModelSchema).max(50).default([]),
     defaultModel: z.string().trim().max(200).nullable().default(null),
+    auth: CustomAuthSchema.optional(),
 };
+function isOpenRouter(baseUrl) {
+    try {
+        const host = new URL(baseUrl).hostname.toLowerCase();
+        return host === "openrouter.ai" || host.endsWith(".openrouter.ai");
+    }
+    catch {
+        return false;
+    }
+}
+/** The key style an "anthropic" custom provider actually uses (an explicit choice, else automatic). */
+export function customAuthOf(c) {
+    return c.auth ?? (isOpenRouter(c.baseUrl) ? "bearer" : "x-api-key");
+}
+/**
+ * Base URL as the Agent SDK expects it: without a trailing "/v1", because the SDK appends /v1/messages
+ * itself ("https://openrouter.ai/api/v1" would otherwise call /api/v1/v1/messages and get a 404).
+ */
+export function anthropicBaseUrl(baseUrl) {
+    return baseUrl.trim().replace(/\/+$/, "").replace(/\/v1$/, "");
+}
 /** A custom provider as stored in ~/.agenticview/config.json (providers.custom[]). */
 export const CustomProviderConfigSchema = z.object({ ...customFields, apiKey: z.string().max(2000).optional() });
 /** Wire form: never carries the key, only whether one is set. */

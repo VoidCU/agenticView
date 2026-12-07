@@ -1,5 +1,6 @@
 import { type CustomProviderConfig, type GlobalConfig, type Provider } from "@agenticview/shared";
 import type { Runtime } from "./types.js";
+import { type ClaudeSdk } from "./claude.js";
 import { type Which } from "./which.js";
 export interface RuntimeFactoryOptions {
     bridgeUrl: () => string;
@@ -15,7 +16,8 @@ export declare function bridgeEntryPath(): string;
 /** Runtime for one custom provider entry: Codex CLI for "openai" endpoints, the Agent SDK for "anthropic" ones. */
 export declare function customRuntime(c: CustomProviderConfig, opts: Pick<RuntimeFactoryOptions, "bridgeUrl"> & {
     which: Which;
-    bridgeEntry: string;
+    bridgeEntry: string; /** Tests only. */
+    claudeSdk?: ClaudeSdk;
 }): Runtime;
 export declare function setCustomRuntimeFactory(map: Map<Provider, Runtime>, make: (provider: Provider) => Runtime): void;
 /**
