@@ -4,6 +4,11 @@ Release notes for tagged versions are generated on GitHub. This file collects wh
 
 ## Unreleased
 
+## 0.4.2
+
+### Security
+- **Anthropic-compatible custom providers no longer send your Claude login to the custom endpoint.** An office started from Claude Code (`/agenticview`) inherits `CLAUDE_CODE_ENTRYPOINT`; with it set, Claude Code ignored the provider's key (`x-api-key` mode) and sent your own claude.ai login token to the custom base URL instead. Custom-endpoint runs now drop it (and any inherited `CLAUDE_CODE_OAUTH_TOKEN`), so only the provider's key is sent. Bearer mode (OpenRouter) was not affected. If you used an Anthropic-compatible custom provider in `x-api-key` mode on 0.4.1 or earlier, consider signing out of Claude Code and back in (`/logout`, `/login`) to replace that token.
+
 ## 0.4.1
 
 ### Fixed

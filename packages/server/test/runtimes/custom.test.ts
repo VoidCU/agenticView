@@ -153,6 +153,17 @@ describe("anthropic engine: agent SDK with base URL", () => {
     expect(base.ANTHROPIC_AUTH_TOKEN).toBe("other");
   });
 
+  it("drops an inherited CLAUDE_CODE_ENTRYPOINT, which makes Claude Code send the user's own login instead of the key", () => {
+    // Office servers start inside a Claude Code session (/agenticview), so they inherit e.g. "claude-vscode".
+    const base = { PATH: "/bin", CLAUDE_CODE_ENTRYPOINT: "claude-vscode", CLAUDE_CODE_GIT_BASH_PATH: "C:/git/bash.exe" };
+    for (const auth of ["x-api-key", "bearer"] as const) {
+      const env = claudeChildEnv(base, { custom: { baseUrl: "https://gw.example", apiKey: "k", auth } })!;
+      expect(env.CLAUDE_CODE_ENTRYPOINT).toBeUndefined();
+      expect(env.CLAUDE_CODE_GIT_BASH_PATH).toBe("C:/git/bash.exe");
+    }
+    expect(base.CLAUDE_CODE_ENTRYPOINT).toBe("claude-vscode");
+  });
+
   it("x-api-key auth (the default) never leaks an inherited ANTHROPIC_AUTH_TOKEN", () => {
     const env = claudeChildEnv({ ANTHROPIC_AUTH_TOKEN: "tok" }, { custom: { baseUrl: "https://proxy.example", apiKey: "k", auth: "x-api-key" } })!;
     expect(env.ANTHROPIC_API_KEY).toBe("k");

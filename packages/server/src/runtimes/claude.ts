@@ -276,8 +276,22 @@ export function claudeModelOptions(req: Pick<RunRequest, "model" | "effort">): {
   return out;
 }
 
-/** Env vars that would route a custom-endpoint run somewhere else (cloud providers, another base URL or token). */
-const CLAUDE_ROUTING_ENV = ["ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY", "CLAUDE_CODE_USE_ANTHROPIC_AWS"] as const;
+/**
+ * Env vars that would route a custom-endpoint run somewhere else (cloud providers, another base URL or
+ * token) or authenticate it as the user. CLAUDE_CODE_ENTRYPOINT is inherited from the Claude Code session
+ * that started the office (e.g. "claude-vscode"); with it set, Claude Code ignores ANTHROPIC_API_KEY and
+ * sends the user's own claude.ai login token to the custom endpoint. Without it the SDK sets its own.
+ */
+const CLAUDE_ROUTING_ENV = [
+  "ANTHROPIC_AUTH_TOKEN",
+  "ANTHROPIC_BASE_URL",
+  "CLAUDE_CODE_USE_BEDROCK",
+  "CLAUDE_CODE_USE_VERTEX",
+  "CLAUDE_CODE_USE_FOUNDRY",
+  "CLAUDE_CODE_USE_ANTHROPIC_AWS",
+  "CLAUDE_CODE_ENTRYPOINT",
+  "CLAUDE_CODE_OAUTH_TOKEN",
+] as const;
 
 /**
  * Env for the Agent SDK subprocess, or undefined to inherit ours unchanged. A custom Anthropic-compatible
